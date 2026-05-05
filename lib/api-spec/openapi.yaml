@@ -3,20 +3,27 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Smart Expense Tracker API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: expenses
+    description: Expense operations
+  - name: categories
+    description: Category operations
+  - name: budgets
+    description: Budget operations
+  - name: analytics
+    description: Analytics and ML operations
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +31,294 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /expenses:
+    get:
+      operationId: listExpenses
+      tags: [expenses]
+      summary: List all expenses
+      parameters:
+        - name: category_id
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: start_date
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: end_date
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of expenses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Expense"
+    post:
+      operationId: createExpense
+      tags: [expenses]
+      summary: Create a new expense (auto-categorizes with ML)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateExpenseBody"
+      responses:
+        "201":
+          description: Created expense
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Expense"
+
+  /expenses/{id}:
+    get:
+      operationId: getExpense
+      tags: [expenses]
+      summary: Get an expense by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Expense
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Expense"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      operationId: updateExpense
+      tags: [expenses]
+      summary: Update an expense
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateExpenseBody"
+      responses:
+        "200":
+          description: Updated expense
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Expense"
+    delete:
+      operationId: deleteExpense
+      tags: [expenses]
+      summary: Delete an expense
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /categories:
+    get:
+      operationId: listCategories
+      tags: [categories]
+      summary: List all categories
+      responses:
+        "200":
+          description: List of categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Category"
+    post:
+      operationId: createCategory
+      tags: [categories]
+      summary: Create a category
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCategoryBody"
+      responses:
+        "201":
+          description: Created category
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+
+  /budgets:
+    get:
+      operationId: listBudgets
+      tags: [budgets]
+      summary: List budgets
+      parameters:
+        - name: month
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of budgets with spending
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BudgetWithSpending"
+    post:
+      operationId: createBudget
+      tags: [budgets]
+      summary: Create or update a budget
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBudgetBody"
+      responses:
+        "201":
+          description: Created budget
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Budget"
+
+  /budgets/{id}:
+    delete:
+      operationId: deleteBudget
+      tags: [budgets]
+      summary: Delete a budget
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /analytics/summary:
+    get:
+      operationId: getAnalyticsSummary
+      tags: [analytics]
+      summary: Get spending summary for current month
+      responses:
+        "200":
+          description: Analytics summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsSummary"
+
+  /analytics/trends:
+    get:
+      operationId: getAnalyticsTrends
+      tags: [analytics]
+      summary: Get monthly spending trends (last 6 months)
+      responses:
+        "200":
+          description: Monthly trends
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MonthlyTrend"
+
+  /analytics/anomalies:
+    get:
+      operationId: getAnomalies
+      tags: [analytics]
+      summary: Get detected anomalous expenses
+      responses:
+        "200":
+          description: Anomalous expenses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Expense"
+
+  /analytics/category-breakdown:
+    get:
+      operationId: getCategoryBreakdown
+      tags: [analytics]
+      summary: Get spending breakdown by category
+      parameters:
+        - name: month
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Category breakdown
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CategorySpending"
+
+  /ml/categorize:
+    post:
+      operationId: categorizeExpense
+      tags: [analytics]
+      summary: ML-powered expense categorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategorizeRequest"
+      responses:
+        "200":
+          description: Predicted category
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategorizeResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +329,263 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    Expense:
+      type: object
+      properties:
+        id:
+          type: integer
+        amount:
+          type: number
+        description:
+          type: string
+        category_id:
+          type: integer
+        category:
+          $ref: "#/components/schemas/Category"
+        date:
+          type: string
+        notes:
+          type: string
+          nullable: true
+        is_anomaly:
+          type: boolean
+        ml_confidence:
+          type: number
+          nullable: true
+        created_at:
+          type: string
+      required:
+        - id
+        - amount
+        - description
+        - category_id
+        - date
+        - is_anomaly
+        - created_at
+
+    CreateExpenseBody:
+      type: object
+      properties:
+        amount:
+          type: number
+        description:
+          type: string
+        category_id:
+          type: integer
+          nullable: true
+        date:
+          type: string
+        notes:
+          type: string
+          nullable: true
+      required:
+        - amount
+        - description
+        - date
+
+    UpdateExpenseBody:
+      type: object
+      properties:
+        amount:
+          type: number
+        description:
+          type: string
+        category_id:
+          type: integer
+          nullable: true
+        date:
+          type: string
+        notes:
+          type: string
+          nullable: true
+
+    Category:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        color:
+          type: string
+        icon:
+          type: string
+      required:
+        - id
+        - name
+        - color
+        - icon
+
+    CreateCategoryBody:
+      type: object
+      properties:
+        name:
+          type: string
+        color:
+          type: string
+        icon:
+          type: string
+      required:
+        - name
+        - color
+        - icon
+
+    Budget:
+      type: object
+      properties:
+        id:
+          type: integer
+        category_id:
+          type: integer
+        amount:
+          type: number
+        month:
+          type: string
+      required:
+        - id
+        - category_id
+        - amount
+        - month
+
+    BudgetWithSpending:
+      type: object
+      properties:
+        id:
+          type: integer
+        category_id:
+          type: integer
+        category:
+          $ref: "#/components/schemas/Category"
+        amount:
+          type: number
+        month:
+          type: string
+        spent:
+          type: number
+        remaining:
+          type: number
+        percentage:
+          type: number
+      required:
+        - id
+        - category_id
+        - amount
+        - month
+        - spent
+        - remaining
+        - percentage
+
+    CreateBudgetBody:
+      type: object
+      properties:
+        category_id:
+          type: integer
+        amount:
+          type: number
+        month:
+          type: string
+      required:
+        - category_id
+        - amount
+        - month
+
+    AnalyticsSummary:
+      type: object
+      properties:
+        total_this_month:
+          type: number
+        total_last_month:
+          type: number
+        change_percentage:
+          type: number
+        total_expenses_count:
+          type: integer
+        anomaly_count:
+          type: integer
+        top_category:
+          type: string
+          nullable: true
+        avg_daily_spend:
+          type: number
+        budget_usage_percentage:
+          type: number
+      required:
+        - total_this_month
+        - total_last_month
+        - change_percentage
+        - total_expenses_count
+        - anomaly_count
+        - avg_daily_spend
+        - budget_usage_percentage
+
+    MonthlyTrend:
+      type: object
+      properties:
+        month:
+          type: string
+        total:
+          type: number
+        count:
+          type: integer
+      required:
+        - month
+        - total
+        - count
+
+    CategorySpending:
+      type: object
+      properties:
+        category_id:
+          type: integer
+        category_name:
+          type: string
+        color:
+          type: string
+        icon:
+          type: string
+        total:
+          type: number
+        count:
+          type: integer
+        percentage:
+          type: number
+      required:
+        - category_id
+        - category_name
+        - color
+        - icon
+        - total
+        - count
+        - percentage
+
+    CategorizeRequest:
+      type: object
+      properties:
+        description:
+          type: string
+        amount:
+          type: number
+      required:
+        - description
+
+    CategorizeResponse:
+      type: object
+      properties:
+        category_id:
+          type: integer
+        category_name:
+          type: string
+        confidence:
+          type: number
+      required:
+        - category_id
+        - category_name
+        - confidence
